@@ -13,6 +13,8 @@ permissions:
 jobs:
   main:
     runs-on: ubuntu-latest
+    env:
+      CI_TARGETS: lint test build typecheck e2e
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,7 +40,9 @@ jobs:
 
       # Prepend any command with "nx record --" to record its logs to Nx Cloud
       - run: npx nx record -- npx nx format:check --base="remotes/origin/main"
-      - run: npx nx run-many -t lint test build typecheck e2e
+      # run-many passes when it finds no tasks, so first check that every app and package has some
+      - run: node tools/check-ci-coverage.mjs $CI_TARGETS
+      - run: npx nx run-many -t $CI_TARGETS
       # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/docs/features/ci-features/self-healing-ci
       - run: npx nx fix-ci
         if: always()
